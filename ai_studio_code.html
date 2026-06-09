@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BPDB মিটার টোকেন স্ক্যানার | Tarif Tasin</title>
+    
+    <!-- CSS & Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src='https://unpkg.com/tesseract.js@v2.1.0/dist/tesseract.min.js'></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Hind Siliguri', sans-serif; background-color: #f3f4f6; }
+        .bg-bpdb { background-color: #0d6e5c; }
+        .bg-instruction { background-color: #fffef0; border: 1px solid #fde68a; color: #92400e; }
+        .btn-green { background-color: #0d6e5c; }
+        .btn-purple { background-color: #5850ec; }
+        
+        .formula-card { 
+            background-color: #f1f5f9; 
+            border-left: 5px solid #2563eb; 
+            border-radius: 12px;
+        }
+
+        .footer-bg { background-color: #2d3748; }
+        
+        .check-icon {
+            color: #16a34a; 
+            background: white;
+            border-radius: 4px;
+        }
+        
+        .animate-fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Header Section -->
+    <header class="bg-bpdb text-white pt-10 pb-16 px-4 text-center rounded-b-[40px] shadow-lg">
+        <h1 class="text-3xl font-bold mb-2">মিটার টোকেন স্ক্যানার</h1>
+        <p class="text-sm opacity-90">প্রিপেইড মিটার রিচার্জ এখন আরও সহজ ও নির্ভুল</p>
+    </header>
+
+    <main class="max-w-2xl mx-auto px-4 -mt-10 space-y-6">
+        
+        <!-- Instruction Box -->
+        <div class="bg-instruction p-5 rounded-2xl shadow-sm text-[14px] leading-relaxed">
+            আপনাদের মোবাইলে আসা বিদ্যুৎ মিটার রিচার্জ এর এসএমএসটি কপি করে এখানে পেস্ট করুন অথবা <strong>স্ক্রিনশট আপলোড করুন</strong>। এটি অটোমেটিকলি আপনাকে ২০টি করে ডিজিট আলাদা করে দিবে।
+        </div>
+
+        <!-- Input Card -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 border border-gray-100">
+            <div class="flex justify-end mb-3">
+                <button onclick="loadDemo()" class="text-sky-600 bg-sky-50 border border-sky-100 px-4 py-1.5 rounded-lg font-bold text-xs hover:bg-sky-100 transition">
+                    ডেমো দেখুন
+                </button>
+            </div>
+            
+            <textarea id="smsInput" rows="6" 
+                class="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-teal-600 mb-5 font-medium" 
+                placeholder="এখানে এসএমএস পেস্ট করুন..."></textarea>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="processSMS()" class="btn-green text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition shadow-lg">
+                    <i class="fas fa-search text-xs"></i> টোকেন বের করুন
+                </button>
+                <label class="btn-purple text-white font-bold py-4 rounded-xl flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition shadow-lg text-center">
+                    <i class="fas fa-image text-xs"></i> ছবি স্ক্যান
+                    <input type="file" accept="image/*" class="hidden" onchange="scanImage(this)">
+                </label>
+            </div>
+        </div>
+
+        <!-- Results Area -->
+        <div id="resultArea" class="hidden space-y-4 pt-4">
+            <h3 class="font-bold text-gray-400 text-xs uppercase tracking-widest px-2">স্ক্যানকৃত টোকেন লিস্ট</h3>
+            <div id="tokenContainer" class="space-y-3"></div>
+        </div>
+
+        <!-- Info Card -->
+        <div class="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
+            <h2 class="text-blue-600 font-bold border-b border-gray-100 pb-3 mb-5 text-[17px]">
+                BPDB প্রিপেইড মিটার: মাসিক চার্জ ও রিচার্জ তথ্য
+            </h2>
+            
+            <div class="space-y-8">
+                <!-- 1. Charges List -->
+                <div>
+                    <h3 class="font-bold text-gray-800 text-[15px] mb-4">প্রতি মাসে যে চার্জগুলো কাটা হয়</h3>
+                    <ul class="space-y-3 text-[14px] text-gray-700">
+                        <li class="flex items-center gap-3"><i class="fas fa-diamond text-blue-500 text-[10px]"></i> <strong>ডিমান্ড চার্জ:</strong> ৮৪ টাকা (২ kW/kWh অনুমোদিত লোডের জন্য)</li>
+                        <li class="flex items-center gap-3"><i class="fas fa-diamond text-blue-500 text-[10px]"></i> <strong>মিটার ভাড়া:</strong> ৪০ টাকা</li>
+                        <li class="flex items-center gap-3"><i class="fas fa-diamond text-blue-500 text-[10px]"></i> <strong>ভ্যাট (VAT):</strong> প্রতি রিচার্জের উপর ৫%</li>
+                        <li class="flex items-center gap-3"><i class="fas fa-diamond text-blue-500 text-[10px]"></i> <strong>রিবেট (Rebate):</strong> প্রতি রিচার্জে ০.৫% (ভ্যাট বাদে নেট বিলের উপর)</li>
+                    </ul>
+                </div>
+
+                <!-- 2. Calculation Box -->
+                <div>
+                    <h3 class="font-bold text-gray-800 text-[15px] mb-4">রিচার্জের টাকা কীভাবে হিসাব হবে?</h3>
+                    <div class="formula-card p-5 text-[14px] leading-relaxed text-gray-700 font-medium">
+                        রিচার্জকৃত টাকা <span class="mx-1">➖</span> ভ্যাট (৫%) <span class="mx-1">➖</span> ডিমান্ড চার্জ <span class="mx-1">➖</span> মিটার ভাড়া <span class="mx-1">➕</span> রিবেট (০.৫%) <span class="mx-1">=</span> <strong class="text-gray-900 font-bold">এনার্জি কস্ট (Energy Cost)</strong>
+                    </div>
+                    <p class="text-[13px] text-gray-500 mt-3 font-medium">অর্থাৎ, এনার্জি কস্টই হচ্ছে আপনার ব্যবহারের জন্য প্রকৃত বিদ্যুৎ ক্রেডিট।</p>
+                </div>
+
+                <!-- 3. Important Info List -->
+                <div>
+                    <h3 class="font-bold text-gray-800 text-[15px] mb-4">গুরুত্বপূর্ণ তথ্য</h3>
+                    <ul class="space-y-4 text-[13.5px] text-gray-700">
+                        <li class="flex items-start gap-3">
+                            <i class="fas fa-square-check check-icon mt-0.5 text-[18px]"></i> 
+                            <span>একই মাসে প্রথম রিচার্জে ডিমান্ড চার্জ ও মিটার ভাড়া কাটা হবে।</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i class="fas fa-square-check check-icon mt-0.5 text-[18px]"></i> 
+                            <span>একই মাসে ২য় বা পরবর্তী রিচার্জে ডিমান্ড চার্জ ও মিটার ভাড়া আর কাটা হবে না। শুধুমাত্র ভ্যাট প্রযোজ্য হবে এবং রিবেট যোগ হবে।</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i class="fas fa-square-check check-icon mt-0.5 text-[18px]"></i> 
+                            <span>যদি এক বা একাধিক মাস রিচার্জ না করেন, তাহলে পরবর্তী রিচার্জের সময় বকেয়া মাসগুলোর ডিমান্ড চার্জ ও মিটার ভাড়া একসাথে কেটে নেওয়া হবে।</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <i class="fas fa-square-check check-icon mt-0.5 text-[18px]"></i> 
+                            <span>মিটারের ব্যালেন্স লোন থাকলে, নতুন রিচার্জের টাকা থেকে আগে সেই বকেয়া সমন্বয় করা হবে।</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer Section -->
+    <footer class="footer-bg text-white mt-16 py-12 px-8">
+        <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10">
+            <!-- Developer Info -->
+            <div>
+                <h4 class="text-gray-500 font-bold text-[11px] uppercase tracking-[3px] mb-5">DEVELOPER INFO</h4>
+                <p class="text-xl font-bold text-blue-400 mb-2">Tarif Tasin</p>
+                <p class="text-sm opacity-80 font-medium">Phone: +8801915100959</p>
+                <div class="flex gap-4 mt-5">
+                    <a href="https://www.facebook.com/tarif.tasin.2024/" target="_blank" class="text-white hover:text-blue-400 transition text-2xl"><i class="fab fa-facebook"></i></a>
+                    <a href="mailto:tarif@example.com" class="text-white hover:text-blue-400 transition text-2xl"><i class="fas fa-envelope"></i></a>
+                </div>
+            </div>
+            
+            <!-- Quick Links -->
+            <div class="md:text-right">
+                <h4 class="text-gray-500 font-bold text-[11px] uppercase tracking-[3px] mb-5">QUICK LINKS</h4>
+                <ul class="space-y-3 text-[14px] opacity-80">
+                    <li><a href="https://web.bpdbprepaid.gov.bd/bn" target="_blank" class="hover:text-blue-400 transition">Tariff Rate</a></li>
+                    <li><a href="https://postimg.cc/nCy3s05C" target="_blank" class="hover:text-blue-400 transition">Operations Manual</a></li>
+                    <li><a href="https://web.bpdbprepaid.gov.bd/en/bill-calculator" target="_blank" class="hover:text-blue-400 transition">Meter Charge Calculator</a></li>
+                    <li><a href="https://web.bpdbprepaid.gov.bd/en/meter-short-codes" target="_blank" class="hover:text-blue-400 transition">Meter Short Codes</a></li>
+                </ul>
+            </div>
+        </div>
+        <p class="text-center text-[10px] text-gray-500 mt-12 uppercase tracking-[4px] font-bold">&copy; 2024 SmartMeter PRO | Tarif Tasin</p>
+    </footer>
+
+    <script>
+        // OCR Function for Image Scanning
+        async function scanImage(input) {
+            if (input.files && input.files[0]) {
+                const statusArea = document.getElementById('smsInput');
+                statusArea.value = "ছবি থেকে তথ্য পড়া হচ্ছে, কিছুক্ষণ অপেক্ষা করুন...";
+                
+                Tesseract.recognize(input.files[0], 'eng', { logger: m => console.log(m) })
+                    .then(({ data: { text } }) => {
+                        statusArea.value = text;
+                        processSMS();
+                    })
+                    .catch(err => {
+                        alert("ছবি পড়তে সমস্যা হয়েছে! পরিষ্কার ছবি দিন।");
+                        statusArea.value = "";
+                    });
+            }
+        }
+
+        // Token Processor
+        function processSMS() {
+            const input = document.getElementById('smsInput').value;
+            // 20 digit token regex (matches XXXX-XXXX-XXXX-XXXX-XXXX)
+            const regex = /\d{4}-\d{4}-\d{4}-\d{4}-\d{4}/g;
+            const tokens = input.match(regex);
+
+            if(!tokens) {
+                return alert("সঠিক টোকেন পাওয়া যায়নি! নিশ্চিত হোন যে মেসেজে ২০ ডিজিটের নম্বর আছে।");
+            }
+
+            const container = document.getElementById('tokenContainer');
+            const resultArea = document.getElementById('resultArea');
+            container.innerHTML = '';
+            resultArea.classList.remove('hidden');
+
+            tokens.forEach((token, i) => {
+                const div = document.createElement('div');
+                div.className = "bg-white p-5 rounded-2xl shadow-md border border-gray-100 flex justify-between items-center animate-fade-in";
+                div.innerHTML = `
+                    <div>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase mb-1">টোকেন ${i+1}</p>
+                        <h4 class="text-lg font-bold text-slate-800 tracking-tighter mono select-all">${token}</h4>
+                    </div>
+                    <button onclick="copyToClipboard('${token}', this)" class="w-10 h-10 bg-gray-50 text-emerald-600 rounded-xl flex items-center justify-center border border-emerald-50 transition hover:bg-emerald-600 hover:text-white">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+            
+            // Auto scroll to results
+            resultArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function copyToClipboard(text, btn) {
+            navigator.clipboard.writeText(text).then(() => {
+                const originalIcon = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check"></i>';
+                setTimeout(() => { btn.innerHTML = originalIcon; }, 1500);
+            });
+        }
+
+        function loadDemo() {
+            document.getElementById('smsInput').value = "BPDB Token: 1234-5678-9012-3456-7890, 0987-6543-2109-8765-4321. Meter ID: 010239912346.";
+            processSMS();
+        }
+    </script>
+</body>
+</html>
